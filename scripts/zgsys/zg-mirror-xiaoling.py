@@ -56,9 +56,16 @@ def main():
                 continue
             data = j.get("data") or {}
             turn = data.get("turn")
-            msg = data.get("message") or {}
+            if typ == "user/message":
+                src = data.get("source") or {}
+                if src.get("kind") not in (None, "user"):
+                    continue
+                content = data.get("content") or []
+            else:
+                msg = data.get("message") or {}
+                content = msg.get("content") or []
             parts = []
-            for c in (msg.get("content") or []):
+            for c in (content if isinstance(content, list) else []):
                 if isinstance(c, dict) and c.get("type") == "text" and c.get("text"):
                     parts.append(c["text"])
             text = "\n".join(parts).strip()
@@ -66,7 +73,7 @@ def main():
                 continue
             role = "user" if typ == "user/message" else "assistant"
             t = ts_of(j, data)
-            events.append((t, turn, role, text))
+            events.append((t, turn, role, text, j.get("seq")))
         p.wait()
     except Exception as e:
         print(json.dumps({"ok": False, "error": str(e)}, ensure_ascii=False))
@@ -81,11 +88,11 @@ def main():
     os.makedirs(out_mi, exist_ok=True)
     added_ch = added_mi = 0
     pend_user = None
-    for t, turn, role, text in events:
+    for t, turn, role, text, seq in events:
         now = t or datetime.datetime.now().astimezone()
         date = now.strftime("%Y-%m-%d")
         h = hashlib.sha1(text.encode("utf-8", "replace")).hexdigest()[:12]
-        key = "%s:%s:%s" % (turn, role, h)
+        key = "%s:%s:%s" % (seq if turn is None else turn, role, h)
         if key in seen:
             continue
         seen.add(key)
