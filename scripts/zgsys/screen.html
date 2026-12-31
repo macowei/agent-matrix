@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Agent 矩阵系统 · AI 大屏</title>
+<style>
+:root{--bg:#050b14;--bg2:#0a1624;--card:rgba(15,30,48,.72);--line:rgba(90,200,220,.18);--tx:#e8f6f8;--tx2:#8aa6bb;--acc:#3ee6c4;--acc2:#4f8cff;--warn:#ffb454;--bad:#ff6b6b}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+.glow{position:fixed;inset:0;z-index:1;pointer-events:none;background:
+ radial-gradient(1200px 600px at 15% -10%,rgba(62,230,196,.10),transparent 60%),
+ radial-gradient(1000px 500px at 100% 110%,rgba(79,140,255,.12),transparent 60%),
+ linear-gradient(180deg,rgba(5,11,20,.05),rgba(5,11,20,.55))}
+.wrap{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;padding:clamp(10px,1.6vw,26px) clamp(12px,2vw,34px);gap:clamp(8px,1.2vh,16px)}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{width:clamp(34px,3vw,46px);height:clamp(34px,3vw,46px);border-radius:12px;background:linear-gradient(135deg,rgba(62,230,196,.25),rgba(79,140,255,.18));border:1px solid rgba(62,230,196,.5);display:grid;place-items:center;box-shadow:0 0 24px rgba(62,230,196,.25) inset}
+.logo svg{width:62%;height:62%}
+h1{font-size:clamp(18px,1.9vw,34px);letter-spacing:.08em;font-weight:700;background:linear-gradient(90deg,#eafffb,#7ff3dc 45%,#7fb0ff);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+.sub{font-size:clamp(10px,.8vw,14px);color:var(--tx2);letter-spacing:.18em;white-space:nowrap}
+.spacer{flex:1}
+.pill{display:flex;align-items:center;gap:8px;font-size:clamp(11px,.85vw,15px);padding:6px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 10px var(--acc)}
+.dot.warn{background:var(--warn);box-shadow:0 0 10px var(--warn)}.dot.bad{background:var(--bad);box-shadow:0 0 10px var(--bad)}
+#clock{font-variant-numeric:tabular-nums;font-size:clamp(13px,1.1vw,20px);color:var(--tx);letter-spacing:.06em}
+main{flex:1;min-height:0;display:grid;gap:clamp(8px,1.1vw,16px);grid-template-columns:2.15fr 1fr;grid-template-rows:auto 1fr;grid-template-areas:"kpi kpi" "left right"}
+.kpis{grid-area:kpi;display:grid;gap:clamp(8px,1vw,14px);grid-template-columns:repeat(6,1fr)}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(8px,1vh,16px) clamp(10px,1vw,18px);backdrop-filter:blur(8px);position:relative;overflow:hidden}
+.kpi::after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--acc),transparent)}
+.kpi .k{font-size:clamp(10px,.72vw,13px);color:var(--tx2);letter-spacing:.08em;white-space:nowrap}
+.kpi .v{font-size:clamp(20px,2vw,40px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15;background:linear-gradient(180deg,#fff,#9fe9db);-webkit-background-clip:text;background-clip:text;color:transparent}
+.kpi .s{font-size:clamp(10px,.7vw,13px);color:var(--tx2)}
+.left{grid-area:left;display:flex;flex-direction:column;gap:clamp(8px,1.1vw,16px);min-height:0}
+.right{grid-area:right;display:flex;flex-direction:column;gap:clamp(8px,1.1vw,16px);min-height:0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(10px,1.2vh,18px);backdrop-filter:blur(8px);display:flex;flex-direction:column;min-height:0}
+.ptitle{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:clamp(12px,.9vw,16px);color:var(--tx);letter-spacing:.1em;margin-bottom:8px}
+.ptitle small{color:var(--tx2);font-weight:400;letter-spacing:.04em}
+.chart{flex:1;min-height:120px;width:100%}
+.chart svg{width:100%;height:100%;display:block}
+.agents{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.agent{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:rgba(8,18,30,.55);font-size:clamp(11px,.82vw,14px)}
+.agent .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.agent .st{font-size:clamp(9px,.68vw,12px);color:var(--tx2)}
+.feed{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:6px}
+.ev{display:flex;gap:8px;align-items:baseline;font-size:clamp(10px,.76vw,13px);padding:5px 8px;border-left:2px solid var(--acc2);background:rgba(8,18,30,.45);border-radius:0 8px 8px 0;animation:in .5s ease both}
+.ev .t{color:var(--tx2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ev .ty{color:var(--acc)}
+.ev .ac{color:#b8d4ff}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:clamp(10px,.72vw,13px);padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(10,24,40,.6);color:var(--tx2);white-space:nowrap}
+.chip b{color:var(--tx);font-weight:600}
+footer{font-size:clamp(9px,.68vw,12px);color:var(--tx2);display:flex;gap:18px;flex-wrap:wrap;letter-spacing:.04em}
+@media (max-width:900px){main{grid-template-columns:1fr;grid-template-rows:auto auto 1fr;grid-template-areas:"kpi" "left" "right"}.kpis{grid-template-columns:repeat(3,1fr)}}
+body.kiosk{cursor:none}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas><div class="glow"></div>
+<div class="wrap">
+  <header>
+    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#7ff3dc" stroke-width="1.6"><circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M12 7v4M12 11l-5.5 5M12 11l5.5 5"/></svg></div>
+    <div><h1>AGENT 矩阵系统</h1><div class="sub">AI 总控大屏 · OVERVIEW V1</div></div>
+    <div class="spacer"></div>
+    <div class="pill"><span class="dot" id="dotOnline"></span><span id="onlineTxt">—</span></div>
+    <div class="pill"><span class="dot"></span><span id="updatedTxt">—</span></div>
+    <div class="pill"><span id="clock">--:--:--</span></div>
+  </header>
+  <main>
+    <section class="kpis">
+      <div class="kpi"><div class="k">在线 Agent</div><div class="v" id="kAgents">–</div><div class="s" id="kAgentsS">–</div></div>
+      <div class="kpi"><div class="k">任务总数</div><div class="v" id="kTasks">–</div><div class="s" id="kTasksS">–</div></div>
+      <div class="kpi"><div class="k">今日调用</div><div class="v" id="kCalls">–</div><div class="s" id="kCallsS">–</div></div>
+      <div class="kpi"><div class="k">30 天成本 ¥</div><div class="v" id="kCost">–</div><div class="s" id="kCostS">–</div></div>
+      <div class="kpi"><div class="k">EVO 今日</div><div class="v" id="kEvo">–</div><div class="s" id="kEvoS">–</div></div>
+      <div class="kpi"><div class="k">通信矩阵</div><div class="v" id="kComm">–</div><div class="s" id="kCommS">–</div></div>
+    </section>
+    <section class="left">
+      <div class="panel" style="flex:1.35"><div class="ptitle"><span>30 天调用 & 成本趋势</span><small id="chartS"></small></div><div class="chart" id="chart"></div></div>
+      <div class="panel"><div class="ptitle"><span>Agent 矩阵</span><small id="agentS"></small></div><div class="agents" id="agents"></div></div>
+      <div class="panel"><div class="ptitle"><span>EVO 进化巡检</span><small id="evoDate"></small></div><div class="chips" id="evoChips"></div></div>
+    </section>
+    <section class="right">
+      <div class="panel" style="flex:1"><div class="ptitle"><span>实时事件流</span><small id="feedS"></small></div><div class="feed" id="feed"></div></div>
+      <div class="panel"><div class="ptitle"><span>生态信号</span><small>生态</small></div><div class="chips" id="eco"></div></div>
+    </section>
+  </main>
+  <footer><span id="footSrc">来源：agent-bus · DSH cost-meter · EVO · 通信矩阵 · brain</span><span id="footSnap"></span></footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=n=>(n==null?'–':Number(n).toLocaleString('zh-CN'));
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function tsToTime(ts){if(!ts)return '';const d=new Date(ts*1000);const p=x=>String(x).padStart(2,'0');return p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());}
+setInterval(()=>{const d=new Date();const p=x=>String(x).padStart(2,'0');$('clock').textContent=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());},1000);
+
+// ---- particle network ----
+const cv=$('bg'),cx=cv.getContext('2d');let W,H,ps=[];
+function resize(){const dpr=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);const n=Math.max(36,Math.min(110,Math.round(W*H/16000)));ps=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.28,vy:(Math.random()-.5)*.28,r:Math.random()*1.6+.6,h:Math.random()<.7?168:214}));}
+addEventListener('resize',resize);resize();
+function frame(){cx.clearRect(0,0,W,H);
+ for(const p of ps){p.x+=p.vx;p.y+=p.vy;if(p.x<-20)p.x=W+20;if(p.x>W+20)p.x=-20;if(p.y<-20)p.y=H+20;if(p.y>H+20)p.y=-20;}
+ const R=Math.max(120,Math.min(190,W/8));
+ for(let i=0;i<ps.length;i++){const a=ps[i];
+  for(let j=i+1;j<ps.length;j++){const b=ps[j],dx=a.x-b.x,dy=a.y-b.y,d2=dx*dx+dy*dy;if(d2<R*R){const al=(1-Math.sqrt(d2)/R)*.32;cx.strokeStyle=`hsla(${a.h},80%,65%,${al})`;cx.lineWidth=.6;cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke();}}
+  cx.fillStyle=`hsla(${a.h},85%,72%,.9)`;cx.shadowColor=`hsla(${a.h},90%,65%,.9)`;cx.shadowBlur=8;cx.beginPath();cx.arc(a.x,a.y,a.r,0,7);cx.fill();cx.shadowBlur=0;}
+ requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+
+// ---- chart ----
+function drawChart(days){
+ const el=$('chart');if(!days||!days.length){el.innerHTML='<div style="color:#8aa6bb;padding:20px">暂无数据</div>';return;}
+ const w=el.clientWidth||800,h=el.clientHeight||220;const n=days.length;
+ const maxC=Math.max(1,...days.map(d=>d.cost)),maxK=Math.max(1,...days.map(d=>d.calls));
+ const padL=46,padR=12,padB=22,padT=12;const cw=w-padL-padR,ch=h-padT-padB;const bw=cw/n;
+ let bars='',line='',pts=[];
+ days.forEach((d,i)=>{const x=padL+i*bw+bw*.18;const bh=(d.calls/maxK)*ch;bars+=`<rect x="${x.toFixed(1)}" y="${(padT+ch-bh).toFixed(1)}" width="${(bw*.64).toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="url(#bg1)" opacity=".75"/>`;
+  const px=padL+i*bw+bw/2;const py=padT+ch-(d.cost/maxC)*ch;pts.push([px,py]);});
+ line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+ let ticks='';for(let t=0;t<=2;t++){const y=padT+ch-(ch*t/2);ticks+=`<line x1="${padL}" y1="${y}" x2="${w-padR}" y2="${y}" stroke="rgba(120,180,210,.12)"/><text x="${padL-6}" y="${y+4}" text-anchor="end" font-size="10" fill="#8aa6bb">¥${(maxC*t/2).toFixed(2)}</text>`;}
+ let xl='';const step=Math.max(1,Math.floor(n/6));days.forEach((d,i)=>{if(i%step===0||i===n-1)xl+=`<text x="${(padL+i*bw+bw/2).toFixed(1)}" y="${h-6}" text-anchor="middle" font-size="10" fill="#8aa6bb">${d.date.slice(5)}</text>`;});
+ el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><defs><linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3ee6c4" stop-opacity=".9"/><stop offset="1" stop-color="#3ee6c4" stop-opacity=".1"/></linearGradient><linearGradient id="ln" x1="0" x2="1"><stop offset="0" stop-color="#4f8cff"/><stop offset="1" stop-color="#ffb454"/></linearGradient></defs>${ticks}${bars}<path d="${line}" fill="none" stroke="url(#ln)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${pts.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.4" fill="#ffb454"/>`).join('')}${xl}</svg>`;
+ $('chartS').textContent=`柱=调用次数(峰值 ${fmt(maxK)}) · 线=成本(峰值 ¥${maxC.toFixed(2)})`;
+}
+
+// ---- render ----
+let lastData=null;
+function render(d){
+ lastData=d;const now=new Date();
+ $('updatedTxt').textContent='更新 '+(d.generated_at||'').slice(11,19);
+ const ag=d.agents||[];const healthy=ag.filter(a=>a.status==='healthy').length;
+ $('kAgents').textContent=healthy+'/'+ag.length;$('kAgentsS').textContent=ag.filter(a=>a.status!=='healthy').map(a=>a.id+':'+a.status).join(' ')||'全部健康';
+ $('dotOnline').className='dot'+(healthy>=ag.length-1?'':' warn');
+ $('onlineTxt').textContent=healthy>=ag.length-1?'矩阵在线':'部分降级';
+ const tc=d.task_counts||{};let tt=0,ok=0;for(const k in tc){tt+=tc[k];if(k==='SUCCEEDED')ok+=tc[k];}
+ $('kTasks').textContent=fmt(tt);$('kTasksS').textContent=`成功 ${fmt(ok)}${tt?` · ${(ok/tt*100).toFixed(0)}%`:''} · 运行中 ${fmt((tc.RUNNING||0)+(tc.IN_PROGRESS||0))}`;
+ const cd=d.cost_days||[];const today=cd[cd.length-1]||{calls:0,cost:0};
+ $('kCalls').textContent=fmt(today.calls);$('kCallsS').textContent=`成本 ¥${Number(today.cost||0).toFixed(3)} · 命中 ${fmt(today.cacheRead||0)} tok`;
+ const ct=d.cost_totals_30d||{};$('kCost').textContent=Number(ct.cost||0).toFixed(2);$('kCostS').textContent=`30天 · ${fmt(ct.calls||0)} 次调用`;
+ const evo=d.evo||{};$('kEvo').textContent=fmt(evo.total||0);$('kEvoS').textContent=evo.date?`${evo.date} · 候选/观察已分类`:'今日未抓取';
+ const cm=d.comm||{};$('kComm').textContent=fmt(cm.rows||0);$('kCommS').textContent=`channel ${fmt(cm.channels||0)} · mirror ${fmt(cm.mirror_rows||0)} 对`;
+ $('agentS').textContent=`${ag.length} 个节点`;
+ $('agents').innerHTML=ag.map(a=>`<div class="agent" title="node: ${esc(a.node||'')} · caps ${a.caps}"><span class="dot ${a.status==='healthy'?'':(a.status==='degraded'?'warn':'bad')}"></span><span class="name">${esc(a.id)}</span><span class="st">${esc(a.status)}</span></div>`).join('')||'<span style="color:#8aa6bb">无数据</span>';
+ const ev=d.events||[];$('feedS').textContent=`最近 ${ev.length} 条`;
+ $('feed').innerHTML=ev.map(e=>`<div class="ev"><span class="t">${tsToTime(e.ts)}</span><span class="ty">${esc(e.type)}</span><span class="ac">${esc(e.actor)}</span><span style="color:#8aa6bb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.task_id||'')}</span></div>`).join('')||'<span style="color:#8aa6bb">无事件</span>';
+ $('evoDate').textContent=evo.date||'—';
+ const cats=evo.categories||{};$('evoChips').innerHTML=Object.keys(cats).map(k=>`<span class="chip">${esc(k)} <b>${cats[k]}</b></span>`).join('')||'<span class="chip">暂无</span>';
+ const concl=evo.conclusions||{};const eco=[];for(const k in concl)eco.push(`<span class="chip">结论·${esc(k)} <b>${concl[k]}</b></span>`);
+ eco.push(`<span class="chip">GitHub issues <b>${fmt(d.gh||0)}</b></span>`);
+ eco.push(`<span class="chip">brain 快照 <b>${(d.brain_snapshots||[]).length}</b></span>`);
+ $('eco').innerHTML=eco.join('');
+ $('footSnap').textContent='brain snapshot: '+((d.brain_snapshots||[]).slice(-3).join(', ')||'—');
+ drawChart(cd);
+}
+async function load(){try{const r=await fetch('screen.json?_='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;render(await r.json());}catch(e){$('updatedTxt').textContent='等待 collector…';}}
+load();setInterval(load,10000);
+addEventListener('resize',()=>{if(lastData)drawChart(lastData.cost_days||[]);});
+if(new URLSearchParams(location.search).get('kiosk')==='1')document.body.classList.add('kiosk');
+</script>
+</body>
+</html>

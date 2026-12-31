@@ -17,7 +17,7 @@
 | 任务台账 | 一项目一台账 + 全局看板；状态公开可见 | `docs/` 模板（ledger + 看板） |
 | 记忆融合 | 各 Agent 独立记忆 → 公共「总记忆」去重、留痕、快照 | `zg-memory-fuse.py`、`brain/` |
 | 进化巡检 | 每天抓 AI/Agent 新动态 → 分类打分 → 候选 → 采纳/放弃 | `zg-evo-crawl.py`、`EVO` 台账 |
-| 工作台/大屏 | 只读大屏 + 可操作工作台（Agent 状态、任务、成本、事件流） | 规划中 |
+| 工作台/大屏 | 只读大屏 + 可操作工作台（Agent 状态、任务、成本、事件流） | `zg-screen-collect.py`、`screen.html`、`zg-gh-issues.py`、`zg-gh-sync.py` |
 | 成本护栏 | 上下文缓存命中意识、错峰用算力、预算分级 | `docs/PRINCIPLES.md` |
 
 ## 仓库内容
@@ -29,6 +29,10 @@ scripts/zgsys/
   zg-mirror-xiaoling.py   # 把 DSH 类 Agent 的会话 transcript 镜像进 channels/mirror
   zg-evo-crawl.py         # 进化巡检抓取：8 个公开源，去重存 items-<date>.json
   zg-memory-fuse.py       # 记忆融合初版：收集候选 → brain/_staging + CHANGELOG + 快照
+  zg-screen-collect.py    # AI 大屏 collector：bus.db + 成本台账 + EVO → dashboard/screen.json
+  screen.html             # AI 大屏总览页 v1（粒子网络背景 + KPI + 30 天曲线 + 事件流，自适应分辨率）
+  zg-gh-issues.py         # 每日巡检：读 GitHub issues/评论 → gh-feedback.json（供 EVO）
+  zg-gh-sync.py           # 每日巡检：本地脱敏副本 ↔ GitHub 仓库 diff，有变化自动 commit/push
 docs/
   architecture.md         # 总系统分层架构与数据流
   PRINCIPLES.md           # 运作原则：台账、收工检查、错峰用算力、上下文/缓存策略、催促机制
@@ -74,7 +78,8 @@ python3 scripts/zgsys/zg-memory-fuse.py --brain-dir ./brain --src ./docs
 - [x] EVO 资讯抓取脚本（8 源）
 - [x] 记忆融合初版（staging + CHANGELOG + snapshot）
 - [ ] 任务看板结构化（JSON 侧车）
-- [ ] 工作台 / 大屏（collector + 总览页）
+- [x] 大屏 v1（collector + 总览页：粒子网络/KPI/30 天成本曲线/事件流）
+- [ ] 工作台（可操作）+ 大屏模块页 v2
 - [ ] 「等你做」清单 + 每日计划 + 提醒
 - [ ] 更多 Agent 适配与插件示例
 

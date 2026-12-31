@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""zg-screen-collect.py — AI 大屏 v1 collector（读 agent-bus bus.db + DSH cost-meter + EVO 打分）
+在 agent-bus 所在机器上运行，写 <bus-dir>/dashboard/screen.json；静态页 screen.html 读它即可。
+用法: python3 zg-screen-collect.py [--bus-dir DIR] [--cost-ledger PATH] [--out PATH]
+"""
+import argparse, datetime, glob, json, os, sqlite3, time
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--bus-dir", default=os.environ.get("ZG_BUS_DIR", "./agent-bus"))
+    ap.add_argument("--cost-ledger", default=os.environ.get("ZG_COST_LEDGER", os.path.expanduser("~/.dsh/storages/cost-meter/ledger.json")))
+    ap.add_argument("--out", default="")
+    a = ap.parse_args()
+    bus = a.bus_dir
+    out = a.out or os.path.join(bus, "dashboard", "screen.json")
+    data = {"generated_at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"), "ok": True}
+
+    # --- agent-bus ---
+    agents, task_counts, events, tasks = [], {}, [], []
+    try:
+        con = sqlite3.connect("file:%s?mode=ro" % os.path.join(bus, "data", "bus.db"), uri=True)
+        for r in con.execute("select agent_id,node_id,status,last_seen,capabilities from agents order by agent_id"):
+            caps = []
+            try:
+                caps = json.loads(r[4] or "[]")
+            except Exception:
+                pass
+            agents.append({"id": r[0], "node": r[1], "status": r[2], "last_seen": r[3], "caps": len(caps)})
+        for st, n in con.execute("select status,count(*) from tasks group by status"):
+            task_counts[st] = n
+        for r in con.execute("select id,task_id,ts,type,actor,payload from events order by id desc limit 24"):
+            p = r[5] or "{}"
+            try:
+                p = json.loads(p)
+            except Exception:
+                p = {"raw": str(p)[:80]}
+            events.append({"id": r[0], "task_id": r[1], "ts": r[2], "type": r[3], "actor": r[4], "payload": p})
+        for r in con.execute("select task_id,initiator,target,type,status,created_at,finished_at from tasks order by created_at desc limit 12"):
+            tasks.append({"task_id": r[0], "initiator": r[1], "target": r[2], "type": r[3], "status": r[4], "created_at": r[5], "finished_at": r[6]})
+        con.close()
+    except Exception as e:
+        data["bus_error"] = str(e)
+    data["agents"] = agents
+    data["task_counts"] = task_counts
+    data["events"] = events
+    data["tasks"] = tasks
+
+    # --- cost-meter ---
+    days, cost_tot = [], {"calls": 0, "input": 0, "output": 0, "cacheRead": 0, "cost": 0.0}
+    try:
+        led = json.load(open(a.cost_ledger, encoding="utf-8"))
+        dd = led.get("days", {})
+        for k in sorted(dd.keys())[-30:]:
+            d = dd[k]
+            row = {"date": k, "calls": d.get("calls", 0), "input": d.get("input", 0), "output": d.get("output", 0),
+                   "cacheRead": d.get("cacheRead", 0), "cost": round(float(d.get("cost", 0) or 0), 4)}
+            days.append(row)
+            for kk in cost_tot:
+                cost_tot[kk] += row[kk]
+        cost_tot["cost"] = round(cost_tot["cost"], 4)
+    except Exception as e:
+        data["cost_error"] = str(e)
+    data["cost_days"] = days
+    data["cost_totals_30d"] = cost_tot
+
+    # --- EVO ---
+    evo = {"date": "", "total": 0, "categories": {}, "conclusions": {}}
+    try:
+        files = sorted(glob.glob(os.path.join(bus, "brain", "data", "evo", "scored-*.json")))
+        if files:
+            j = json.load(open(files[-1], encoding="utf-8"))
+            evo = {"date": j.get("date", ""), "total": j.get("total", 0), "categories": j.get("categories", {}), "conclusions": j.get("conclusions", {})}
+    except Exception as e:
+        evo["error"] = str(e)
+    data["evo"] = evo
+
+    # --- 通信矩阵/记忆/仓库 ---
+    chan = {"channels": 0, "rows": 0, "mirror_rows": 0}
+    try:
+        for p in glob.glob(os.path.join(bus, "channels", "*", "*.jsonl")):
+            chan["channels"] += 1
+            chan["rows"] += sum(1 for _ in open(p, encoding="utf-8", errors="ignore"))
+        for p in glob.glob(os.path.join(bus, "mirror", "*.jsonl")):
+            chan["mirror_rows"] += sum(1 for _ in open(p, encoding="utf-8", errors="ignore"))
+    except Exception:
+        pass
+    data["comm"] = chan
+    try:
+        data["gh"] = json.load(open(os.path.join(bus, "data", "gh-feedback.json"), encoding="utf-8")).get("issue_count", 0)
+    except Exception:
+        data["gh"] = 0
+    try:
+        snap = os.path.join(bus, "brain", "snapshot")
+        data["brain_snapshots"] = sorted(os.listdir(snap)) if os.path.isdir(snap) else []
+    except Exception:
+        data["brain_snapshots"] = []
+
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    tmp = out + ".tmp"
+    json.dump(data, open(tmp, "w", encoding="utf-8"), ensure_ascii=False)
+    os.replace(tmp, out)
+    print(json.dumps({"ok": True, "out": out, "agents": len(agents), "tasks": sum(task_counts.values()),
+                      "events": len(events), "cost_days": len(days), "evo": evo.get("total", 0)}, ensure_ascii=False))
+
+if __name__ == "__main__":
+    main()
