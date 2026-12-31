@@ -25,7 +25,18 @@ h1{font-size:clamp(18px,1.9vw,34px);letter-spacing:.08em;font-weight:700;backgro
 .dot{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 10px var(--acc)}
 .dot.warn{background:var(--warn);box-shadow:0 0 10px var(--warn)}.dot.bad{background:var(--bad);box-shadow:0 0 10px var(--bad)}
 #clock{font-variant-numeric:tabular-nums;font-size:clamp(13px,1.1vw,20px);color:var(--tx);letter-spacing:.06em}
-main{flex:1;min-height:0;display:grid;gap:clamp(8px,1.1vw,16px);grid-template-columns:2.15fr 1fr;grid-template-rows:auto 1fr;grid-template-areas:"kpi kpi" "left right"}
+main.v{display:none}
+#v-overview.on{flex:1;min-height:0;display:grid;gap:clamp(8px,1.1vw,16px);grid-template-columns:2.15fr 1fr;grid-template-rows:auto 1fr;grid-template-areas:"kpi kpi" "left right"}
+#v-tasks.on,#v-evo.on,#v-memory.on{flex:1;min-height:0;display:flex;flex-direction:column;gap:clamp(8px,1.1vw,16px)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:clamp(11px,.8vw,14px);color:var(--tx2);cursor:pointer;white-space:nowrap}
+.tab.on{background:rgba(62,230,196,.18);color:var(--tx);border-color:rgba(62,230,196,.6)}
+.list{display:flex;flex-direction:column;gap:8px;overflow:auto;flex:1;min-height:0;padding-right:4px}
+.item{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(8,18,30,.55);font-size:clamp(11px,.85vw,15px)}
+.item .h{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.item .d{color:var(--tx2);font-size:clamp(10px,.75vw,13px);margin-top:4px}
+.badge{font-size:clamp(9px,.68vw,12px);padding:2px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.b-g{color:#3ee6c4;border-color:rgba(62,230,196,.5)}.b-o{color:#ffb454;border-color:rgba(255,180,84,.5)}.b-b{color:#ff6b6b;border-color:rgba(255,107,107,.5)}.b-n{color:#4f8cff;border-color:rgba(79,140,255,.5)}
 .kpis{grid-area:kpi;display:grid;gap:clamp(8px,1vw,14px);grid-template-columns:repeat(6,1fr)}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(8px,1vh,16px) clamp(10px,1vw,18px);backdrop-filter:blur(8px);position:relative;overflow:hidden}
 .kpi::after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--acc),transparent)}
@@ -62,13 +73,19 @@ body.kiosk{cursor:none}
 <div class="wrap">
   <header>
     <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#7ff3dc" stroke-width="1.6"><circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M12 7v4M12 11l-5.5 5M12 11l5.5 5"/></svg></div>
-    <div><h1>AGENT 矩阵系统</h1><div class="sub">AI 总控大屏 · OVERVIEW V1</div></div>
+    <div><h1>AGENT 矩阵系统</h1><div class="sub">AI 总控大屏 · V2</div></div>
+    <div class="tabs" id="tabs">
+      <button class="tab on" data-v="overview">总览</button>
+      <button class="tab" data-v="tasks">任务</button>
+      <button class="tab" data-v="evo">进化</button>
+      <button class="tab" data-v="memory">记忆</button>
+    </div>
     <div class="spacer"></div>
     <div class="pill"><span class="dot" id="dotOnline"></span><span id="onlineTxt">—</span></div>
     <div class="pill"><span class="dot"></span><span id="updatedTxt">—</span></div>
     <div class="pill"><span id="clock">--:--:--</span></div>
   </header>
-  <main>
+  <main class="v on" id="v-overview">
     <section class="kpis">
       <div class="kpi"><div class="k">在线 Agent</div><div class="v" id="kAgents">–</div><div class="s" id="kAgentsS">–</div></div>
       <div class="kpi"><div class="k">任务总数</div><div class="v" id="kTasks">–</div><div class="s" id="kTasksS">–</div></div>
@@ -86,6 +103,15 @@ body.kiosk{cursor:none}
       <div class="panel" style="flex:1"><div class="ptitle"><span>实时事件流</span><small id="feedS"></small></div><div class="feed" id="feed"></div></div>
       <div class="panel"><div class="ptitle"><span>生态信号</span><small>生态</small></div><div class="chips" id="eco"></div></div>
     </section>
+  </main>
+  <main class="v" id="v-tasks">
+    <div class="panel" style="flex:1"><div class="ptitle"><span>任务台账（最近）</span><small id="taskS"></small></div><div class="chips" id="taskChips" style="margin-bottom:8px"></div><div class="list" id="taskList"></div></div>
+  </main>
+  <main class="v" id="v-evo">
+    <div class="panel" style="flex:1"><div class="ptitle"><span>EVO 进化候选 · 今日精选</span><small id="evo2S"></small></div><div class="list" id="evoList"></div></div>
+  </main>
+  <main class="v" id="v-memory">
+    <div class="panel" style="flex:1"><div class="ptitle"><span>总记忆 · brain/common</span><small id="memS"></small></div><div class="chips" id="memChips" style="margin-bottom:8px"></div><div class="list" id="memList"></div></div>
   </main>
   <footer><span id="footSrc">来源：agent-bus · DSH cost-meter · EVO · 通信矩阵 · brain</span><span id="footSnap"></span></footer>
 </div>
@@ -152,8 +178,25 @@ function render(d){
  eco.push(`<span class="chip">brain 快照 <b>${(d.brain_snapshots||[]).length}</b></span>`);
  $('eco').innerHTML=eco.join('');
  $('footSnap').textContent='brain snapshot: '+((d.brain_snapshots||[]).slice(-3).join(', ')||'—');
+ // ---- tasks view ----
+ const tks=d.tasks||[];$('taskS').textContent=`最近 ${tks.length} 条 · 共 ${tt}`;
+ $('taskChips').innerHTML=Object.keys(tc).map(k=>`<span class="chip">${esc(k)} <b>${tc[k]}</b></span>`).join('');
+ $('taskList').innerHTML=tks.map(t=>{const ok=t.status==='SUCCEEDED';const bad=(t.status==='FAILED'||t.status==='TIMED_OUT'||t.status==='CANCELLED');return `<div class="item"><div class="h"><span class="badge ${ok?'b-g':bad?'b-b':'b-o'}">${esc(t.status)}</span><span><b>${esc(t.target||'?')}</b> ← ${esc(t.initiator||'?')}</span><span class="badge b-n">${esc(t.type||'task')}</span><span style="color:#8aa6bb;font-size:.8em">${esc(t.task_id)}</span></div><div class="d">创建 ${tsToTime(t.created_at)}${t.finished_at?' · 完成 '+tsToTime(t.finished_at)+' ('+Math.max(0,t.finished_at-t.created_at)+'s)':''}</div></div>`;}).join('')||'<span style="color:#8aa6bb">暂无任务</span>';
+ // ---- evo view ----
+ const tops=evo.top||[];$('evo2S').textContent=`${evo.date||''} · 共 ${evo.total||0} 条 · 精选 ${tops.length}`;
+ $('evoList').innerHTML=tops.map(x=>{const kc=x.k==='适合当前用'?'b-g':(x.k==='薅羊毛'?'b-o':'b-n');return `<div class="item"><div class="h"><span class="badge ${kc}">${esc(x.k||'')}</span><span class="badge">${esc(x.c||'')}</span><span class="badge">相关度 ${x.r||0}</span><b>${esc(x.t||'')}</b><span style="color:#8aa6bb;font-size:.8em">${esc(x.s||'')}</span></div>${x.n?`<div class="d">${esc(x.n)}</div>`:''}</div>`;}).join('')||'<span style="color:#8aa6bb">今日暂无候选</span>';
+ // ---- memory view ----
+ const bc=d.brain_common||{};const files=bc.files||[];
+ $('memS').textContent=`comm ${fmt(cm.rows||0)} 行 · snapshot ${(d.brain_snapshots||[]).length}`;
+ $('memChips').innerHTML=`<span class="chip">总记忆文件 <b>${files.length}</b></span><span class="chip">通信矩阵 <b>${fmt(cm.rows||0)}</b></span><span class="chip">mirror <b>${fmt(cm.mirror_rows||0)}</b></span><span class="chip">GitHub issues <b>${fmt(d.gh||0)}</b></span>`;
+ const chg=bc.changelog||[];
+ $('memList').innerHTML=(files.map(f=>`<div class="item"><div class="h"><span class="badge b-n">文件</span><b>${esc(f.name)}</b><span style="color:#8aa6bb;font-size:.8em">${(f.bytes/1024).toFixed(1)} KB</span></div></div>`).join(''))+(chg.length?`<div class="item"><div class="h"><span class="badge b-g">CHANGELOG</span></div>${chg.map(l=>`<div class="d">${esc(l)}</div>`).join('')}</div>`:'');
  drawChart(cd);
 }
+// ---- tabs + auto cycle ----
+function showView(v){document.querySelectorAll('main.v').forEach(m=>m.classList.toggle('on',m.id==='v-'+v));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.v===v));}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{showView(b.dataset.v);if(lastData)drawChart(lastData.cost_days||[]);}));
+if(new URLSearchParams(location.search).get('cycle')!=='0'){const order=['overview','tasks','evo','memory'];let ci=0;setInterval(()=>{ci=(ci+1)%order.length;showView(order[ci]);if(lastData)drawChart(lastData.cost_days||[]);},12000);}
 async function load(){try{const r=await fetch('screen.json?_='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;render(await r.json());}catch(e){$('updatedTxt').textContent='等待 collector…';}}
 load();setInterval(load,10000);
 addEventListener('resize',()=>{if(lastData)drawChart(lastData.cost_days||[]);});

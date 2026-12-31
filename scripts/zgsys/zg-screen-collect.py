@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """zg-screen-collect.py — AI 大屏 v1 collector（读 agent-bus bus.db + DSH cost-meter + EVO 打分）
-在 agent-bus 所在机器上运行，写 <bus-dir>/dashboard/screen.json；静态页 screen.html 读它即可。
-用法: python3 zg-screen-collect.py [--bus-dir DIR] [--cost-ledger PATH] [--out PATH]
+在 NAS 上运行，写 <bus-dir>/dashboard/screen.json；本地 serve 读它即可。
+用法: python3 zg-screen-collect.py [--bus-dir /vol1/1000/NAS-DSH/agent-bus] [--cost-ledger PATH] [--out PATH]
 """
 import argparse, datetime, glob, json, os, sqlite3, time
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--bus-dir", default=os.environ.get("ZG_BUS_DIR", "./agent-bus"))
-    ap.add_argument("--cost-ledger", default=os.environ.get("ZG_COST_LEDGER", os.path.expanduser("~/.dsh/storages/cost-meter/ledger.json")))
+    ap.add_argument("--bus-dir", default="/vol1/1000/NAS-DSH/agent-bus")
+    ap.add_argument("--cost-ledger", default="/vol1/1000/.dsh/storages/cost-meter/ledger.json")
     ap.add_argument("--out", default="")
     a = ap.parse_args()
     bus = a.bus_dir
@@ -65,15 +65,33 @@ def main():
     data["cost_totals_30d"] = cost_tot
 
     # --- EVO ---
-    evo = {"date": "", "total": 0, "categories": {}, "conclusions": {}}
+    evo = {"date": "", "total": 0, "categories": {}, "conclusions": {}, "top": []}
     try:
         files = sorted(glob.glob(os.path.join(bus, "brain", "data", "evo", "scored-*.json")))
         if files:
             j = json.load(open(files[-1], encoding="utf-8"))
             evo = {"date": j.get("date", ""), "total": j.get("total", 0), "categories": j.get("categories", {}), "conclusions": j.get("conclusions", {})}
+            tops = [x for x in j.get("items", []) if x.get("conclusion") in ("适合当前用", "升级有用", "薅羊毛")]
+            tops.sort(key=lambda x: (-int(x.get("relevance", 0)), {"适合当前用": 0, "升级有用": 1, "薅羊毛": 2}.get(x.get("conclusion"), 3)))
+            evo["top"] = [{"t": (x.get("title") or "")[:80], "c": x.get("category"), "r": x.get("relevance"), "k": x.get("conclusion"), "n": (x.get("note") or "")[:70], "s": x.get("source")} for x in tops[:15]]
     except Exception as e:
         evo["error"] = str(e)
     data["evo"] = evo
+
+    # --- 记忆 brain/common ---
+    brain = {"files": [], "changelog": []}
+    try:
+        common = os.path.join(bus, "brain", "common")
+        if os.path.isdir(common):
+            for fn in sorted(os.listdir(common)):
+                if fn.endswith(".md") and fn != "CHANGELOG.md":
+                    brain["files"].append({"name": fn, "bytes": os.path.getsize(os.path.join(common, fn))})
+        cl = os.path.join(common, "CHANGELOG.md")
+        if os.path.exists(cl):
+            brain["changelog"] = [x.strip() for x in open(cl, encoding="utf-8", errors="ignore").read().splitlines() if x.strip()][-6:]
+    except Exception:
+        pass
+    data["brain_common"] = brain
 
     # --- 通信矩阵/记忆/仓库 ---
     chan = {"channels": 0, "rows": 0, "mirror_rows": 0}
