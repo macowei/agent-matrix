@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""zg-screen-collect.py — AI 大屏 v1 collector（读 agent-bus bus.db + DSH cost-meter + EVO 打分）
-在 NAS 上运行，写 <bus-dir>/dashboard/screen.json；本地 serve 读它即可。
-用法: python3 zg-screen-collect.py [--bus-dir /vol1/1000/NAS-DSH/agent-bus] [--cost-ledger PATH] [--out PATH]
+"""zg-screen-collect.py — AI 大屏 collector（读 agent-bus bus.db + DSH cost-meter + EVO 打分）
+在 agent-bus 所在机器运行，写 <bus-dir>/dashboard/screen.json；screen.html 读它即可。
+用法: python3 zg-screen-collect.py [--bus-dir DIR] [--cost-ledger PATH] [--out PATH]
 """
 import argparse, datetime, glob, json, os, sqlite3, time
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--bus-dir", default="/vol1/1000/NAS-DSH/agent-bus")
-    ap.add_argument("--cost-ledger", default="/vol1/1000/.dsh/storages/cost-meter/ledger.json")
+    ap.add_argument("--bus-dir", default=os.environ.get("ZG_BUS_DIR", "./agent-bus"))
+    ap.add_argument("--cost-ledger", default=os.environ.get("ZG_COST_LEDGER", os.path.expanduser("~/.dsh/storages/cost-meter/ledger.json")))
     ap.add_argument("--out", default="")
     a = ap.parse_args()
     bus = a.bus_dir
