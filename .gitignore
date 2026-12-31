@@ -1,0 +1,20 @@
+﻿# secrets / local configs — NEVER commit
+.env
+*.env
+*secret*
+*credential*
+*token*
+*.pem
+*.key
+config/wechat-clawbot.json
+# local data / logs / caches
+agent-bus/
+brain/
+docs/data/
+tmp/
+*.log
+*.db
+*.sqlite
+__pycache__/
+*.pyc
+node_modules/
