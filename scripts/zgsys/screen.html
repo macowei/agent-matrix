@@ -44,6 +44,9 @@ main.v{display:none;flex:1;min-height:0;overflow:hidden}
 #cortex{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;display:block}
 .heroTitle{position:absolute;left:50%;top:1.2vh;transform:translateX(-50%);font-size:1.05vw;font-weight:700;letter-spacing:.12em;color:#dff6ff;text-shadow:0 0 1.6vh rgba(80,180,255,.75);white-space:nowrap}
 .heroSub{position:absolute;left:50%;top:3.9vh;transform:translateX(-50%);font-size:.64vw;color:#8fb3d9;letter-spacing:.08em;white-space:nowrap}
+.heroStatus{position:absolute;left:1%;top:5%;display:flex;align-items:center;font-size:.52vw;letter-spacing:.12em;white-space:nowrap}
+.heroStatus .hs1{color:#9fe9dd;background:rgba(8,22,32,.65);border:1px solid rgba(62,230,196,.4);border-radius:.5vh;padding:.22vh .5vw}
+.heroStatus .hs2{margin-left:.45vw;color:#c9ffe9;background:rgba(8,22,32,.65);border:1px solid rgba(62,230,196,.55);border-radius:.5vh;padding:.22vh .5vw}
 .tag{position:absolute;display:flex;align-items:center;padding:.3vh .6vw;border-radius:.8vh;background:rgba(10,18,40,.78);border:1px solid rgba(120,110,255,.4);font-size:.68vw;color:#cfe6ff;white-space:nowrap;box-shadow:0 0 1.4vh rgba(120,90,255,.25)}
 .tag b{color:var(--gold);margin-left:.35vw;font-size:.82vw}
 .tag .td{width:.42vw;height:.42vw;border-radius:50%;margin-right:.35vw;background:var(--mag);box-shadow:0 0 1vh var(--mag)}
@@ -117,12 +120,13 @@ body.kiosk{cursor:none}
   <main class="v on" id="v-overview">
     <section class="hero">
       <canvas id="cortex"></canvas>
+      <div class="heroStatus"><span class="hs1">NEURAL COMMAND MATRIX // 7-LANE SYNAPTIC GRID</span><span class="hs2">● SYNAPTIC LINK</span></div>
       <div class="heroTitle">AI CORTEX // 实时智能体神经网络</div>
       <div class="heroSub" id="heroSub">数据源 4 · 节点 6 · 实时事件 —</div>
       <div class="tag" style="left:2.5%;top:16%"><span class="td"></span>在线 AGENT <b id="tagA">–</b></div>
       <div class="tag" style="left:4%;top:62%"><span class="td" style="background:#3ee6c4;box-shadow:0 0 1vh #3ee6c4"></span>任务总数 <b id="tagT">–</b></div>
       <div class="tag" style="left:30%;top:84%"><span class="td" style="background:#ffd166;box-shadow:0 0 1vh #ffd166"></span>EVO 候选 <b id="tagE">–</b></div>
-      <div class="tag" style="right:4%;top:14%"><span class="td" style="background:#22d3ee;box-shadow:0 0 1vh #22d3ee"></span>通信消息 <b id="tagC">–</b></div>
+      <div class="tag" style="right:3%;top:82%"><span class="td" style="background:#22d3ee;box-shadow:0 0 1vh #22d3ee"></span>通信消息 <b id="tagC">–</b></div>
     </section>
     <section class="kpis">
       <div class="kpi" style="--c1:#3ee6c4"><div class="k">在线 AGENT</div><div class="row"><div class="v" id="kAgents">–</div><div class="s" id="kAgentsS">–</div></div><canvas class="spk"></canvas></div>
@@ -173,43 +177,70 @@ addEventListener('resize',rsCortex);setTimeout(rsCortex,300);
 let lastNet=0;
 function frameNet(){const now=performance.now();if(now-lastNet<(IS_OLD?850:50)){requestAnimationFrame(frameNet);return;}lastNet=now;
  const w=ccv.clientWidth||1600,h=ccv.clientHeight||390;gx.clearRect(0,0,w,h);const T=now/1000;
- const cx0=w*0.71,cy0=h*0.52,R=Math.min(h*0.44,w*0.16);
- try{const g=gx.createRadialGradient(cx0,cy0,R*.1,cx0,cy0,R*2.7);g.addColorStop(0,'rgba(130,110,255,.40)');g.addColorStop(.4,'rgba(90,80,240,.16)');g.addColorStop(.75,'rgba(62,230,196,.06)');g.addColorStop(1,'rgba(0,0,0,0)');gx.fillStyle=g;gx.fillRect(w*.3,0,w*.7,h);}catch(e){}
- // rotating orbit rings / big dashed arcs
+ const cx0=w*0.55,cy0=h*0.55,R=Math.min(h*0.40,w*0.14);
+ try{const g=gx.createRadialGradient(cx0,cy0,R*.1,cx0,cy0,R*2.9);g.addColorStop(0,'rgba(130,110,255,.42)');g.addColorStop(.4,'rgba(90,80,240,.16)');g.addColorStop(.75,'rgba(62,230,196,.06)');g.addColorStop(1,'rgba(0,0,0,0)');gx.fillStyle=g;gx.fillRect(w*.15,0,w*.85,h);}catch(e){}
+ // big dashed orbit ellipses spanning the scene
  gx.save();gx.translate(cx0,cy0);
- for(let k=0;k<4;k++){gx.save();gx.rotate(T*(0.12+k*0.05)*(k%2?-1:1));gx.strokeStyle=k%2?'rgba(232,121,249,.42)':'rgba(62,230,196,.34)';gx.lineWidth=1.2;gx.setLineDash(k===0?[14,10]:[5,7]);gx.beginPath();gx.ellipse(0,0,R*(1.55+k*0.30),R*(0.5+k*0.13),0,0,Math.PI*2);gx.stroke();gx.setLineDash([]);gx.restore();}
+ for(let k=0;k<4;k++){gx.save();gx.rotate(T*(0.10+k*0.04)*(k%2?-1:1)*(k===0?0.5:1));gx.strokeStyle=k%2?'rgba(232,121,249,.40)':'rgba(62,230,196,.34)';gx.lineWidth=1.2;gx.setLineDash(k===0?[14,10]:[5,7]);gx.beginPath();gx.ellipse(0,0,R*(2.0+k*0.52),R*(0.42+k*0.11),0,0,Math.PI*2);gx.stroke();gx.setLineDash([]);gx.restore();}
+ gx.restore();
+ // concentric ring arcs hugging the core (cyan + magenta)
+ gx.save();gx.translate(cx0,cy0);
+ for(let k=0;k<3;k++){const rr=R*(0.86+k*0.13);const dir=k%2?-1:1;const a0=T*(0.45+k*0.22)*dir+k;const sweep=Math.PI*(0.78-0.12*k);
+   gx.strokeStyle=k===0?'rgba(62,230,196,.85)':(k===1?'rgba(232,121,249,.72)':'rgba(62,230,196,.42)');gx.lineWidth=k===0?2.4:1.5;gx.beginPath();gx.arc(0,0,rr,a0,a0+sweep);gx.stroke();
+   gx.strokeStyle='rgba(120,140,255,.22)';gx.lineWidth=1;gx.beginPath();gx.arc(0,0,rr,-a0*.6,-a0*.6+sweep*.75);gx.stroke();}
  gx.restore();
  // hex wireframe core
- const coreR=R*.82;const N=12;const pts=[];
- for(let i=0;i<N;i++){const a=T*.3+i*2*Math.PI/N;const rad=coreR*(.74+.26*Math.sin(T*.9+i*1.9));pts.push([cx0+Math.cos(a)*rad,cy0+Math.sin(a)*rad*.82]);}
- gx.strokeStyle='rgba(150,190,255,.35)';gx.lineWidth=1;
+ const coreR=R*.72;const N=12;const pts=[];
+ for(let i=0;i<N;i++){const a=T*.3+i*2*Math.PI/N;const rad=coreR*(.74+.26*Math.sin(T*.9+i*1.9));pts.push([cx0+Math.cos(a)*rad,cy0+Math.sin(a)*rad*.86]);}
+ gx.strokeStyle='rgba(150,190,255,.38)';gx.lineWidth=1;
  for(let i=0;i<N;i++){for(let j=i+1;j<N;j++){if((i*j+i+j)%4===0||j===i+1){gx.beginPath();gx.moveTo(pts[i][0],pts[i][1]);gx.lineTo(pts[j][0],pts[j][1]);gx.stroke();}}}
- for(const p of pts){gx.fillStyle='rgba(210,230,255,.9)';gx.beginPath();gx.arc(p[0],p[1],1.7,0,7);gx.fill();}
- try{const g2=gx.createRadialGradient(cx0,cy0,2,cx0,cy0,coreR);g2.addColorStop(0,'rgba(235,245,255,.98)');g2.addColorStop(.25,'rgba(120,160,255,.8)');g2.addColorStop(.55,'rgba(150,90,255,.35)');g2.addColorStop(1,'rgba(0,0,0,0)');gx.fillStyle=g2;gx.beginPath();gx.arc(cx0,cy0,coreR,0,7);gx.fill();}catch(e){}
- // left constellation + flowing light-dot streams
- const nNodes=IS_OLD?20:34;const cols=['255,209,102','62,230,196','190,150,255','232,121,249'];
- for(let i=0;i<nNodes;i++){
+ for(const p of pts){gx.fillStyle='rgba(210,230,255,.92)';gx.beginPath();gx.arc(p[0],p[1],1.7,0,7);gx.fill();}
+ try{const g2=gx.createRadialGradient(cx0,cy0,2,cx0,cy0,coreR*1.15);g2.addColorStop(0,'rgba(235,245,255,.98)');g2.addColorStop(.22,'rgba(120,160,255,.82)');g2.addColorStop(.52,'rgba(150,90,255,.38)');g2.addColorStop(1,'rgba(0,0,0,0)');gx.fillStyle=g2;gx.beginPath();gx.arc(cx0,cy0,coreR*1.15,0,7);gx.fill();}catch(e){}
+ const NL=IS_OLD?14:24,NR=IS_OLD?5:12;const cols=['255,209,102','62,230,196','190,150,255','232,121,249'];const dotsPer=IS_OLD?1:2;
+ // left constellation -> flowing light-dot streams INTO core
+ for(let i=0;i<NL;i++){
    const fx=((i*0.6180339)%1);const fy=((i*0.381966+0.07)%1);
-   const xx=w*(0.025+0.52*fx), yy=h*(0.10+0.80*fy);
+   const xx=w*(0.02+0.345*fx), yy=h*(0.10+0.82*fy);
    const col=cols[i%4];
    gx.fillStyle=`rgba(${col},.18)`;gx.beginPath();gx.arc(xx,yy,7,0,7);gx.fill();
    gx.fillStyle=`rgba(${col},.95)`;gx.beginPath();gx.arc(xx,yy,2.1,0,7);gx.fill();
-   if(i<nNodes*0.85){
-     const ex=cx0-coreR*(.95+.15*Math.sin(i));
-     const c1x=xx+(ex-xx)*.45,c1y=yy;const c2x=xx+(ex-xx)*.8,c2y=cy0+(yy-cy0)*.4;
+   if(i<NL*0.85){
+     const ex=cx0-coreR*(1.35+.15*Math.sin(i));
+     const c1x=xx+(ex-xx)*.45,c1y=yy;const c2x=xx+(ex-xx)*.8,c2y=cy0+(yy-cy0)*.45;
      gx.strokeStyle=`rgba(${col},.16)`;gx.lineWidth=1;gx.beginPath();gx.moveTo(xx,yy);gx.bezierCurveTo(c1x,c1y,c2x,c2y,ex,cy0);gx.stroke();
-     // flowing light dots along stream (2-3 dots with trails)
-     const dotsPer=IS_OLD?1:2;
      for(let k=0;k<dotsPer;k++){
-       const u=((T*.40+i*.131+k*.5)%1);const uu=1-u;
+       const u=((T*.42+i*.131+k*.5)%1);const uu=1-u;
        const px=uu*uu*uu*xx+3*uu*uu*u*c1x+3*uu*u*u*c2x+u*u*u*ex;
        const py=uu*uu*uu*yy+3*uu*uu*u*c1y+3*uu*u*u*c2y+u*u*u*cy0;
-       // trail
        for(let t=1;t<=3;t++){const ut=Math.max(0,u-t*0.025);const utt=1-ut;
          const tx=utt*utt*utt*xx+3*utt*utt*ut*c1x+3*utt*ut*ut*c2x+ut*ut*ut*ex;
          const ty=utt*utt*utt*yy+3*utt*utt*ut*c1y+3*utt*ut*ut*c2y+ut*ut*ut*cy0;
          gx.strokeStyle=`rgba(${col},${0.55-t*0.15})`;gx.lineWidth=2;gx.beginPath();gx.moveTo(px,py);gx.lineTo(tx,ty);gx.stroke();}
        gx.fillStyle=`rgba(${col},.98)`;gx.beginPath();gx.arc(px,py,2.6,0,7);gx.fill();
+     }
+   }
+ }
+ // right constellation (pink/purple) -> pulses radiating OUT of core
+ const rcols=['232,121,249','190,140,255','255,120,190'];
+ for(let i=0;i<NR;i++){
+   const fx=((i*0.6180339+0.31)%1);const fy=((i*0.381966+0.13)%1);
+   const xx=w*(0.75+0.235*fx), yy=h*(0.12+0.78*fy);
+   const col=rcols[i%3];
+   gx.fillStyle=`rgba(${col},.20)`;gx.beginPath();gx.arc(xx,yy,6,0,7);gx.fill();
+   gx.fillStyle=`rgba(${col},.95)`;gx.beginPath();gx.arc(xx,yy,2.0,0,7);gx.fill();
+   if(i<NR*0.85){
+     const sx=cx0+coreR*(1.35+.10*Math.sin(i+1));
+     const c1x=sx+(xx-sx)*.5,c1y=cy0;const c2x=sx+(xx-sx)*.85,c2y=yy;
+     gx.strokeStyle=`rgba(${col},.13)`;gx.lineWidth=1;gx.beginPath();gx.moveTo(sx,cy0);gx.bezierCurveTo(c1x,c1y,c2x,c2y,xx,yy);gx.stroke();
+     for(let k=0;k<dotsPer;k++){
+       const u=((T*.38+i*.17+k*.5)%1);const uu=1-u;
+       const px=uu*uu*uu*sx+3*uu*uu*u*c1x+3*uu*u*u*c2x+u*u*u*xx;
+       const py=uu*uu*uu*cy0+3*uu*uu*u*c1y+3*uu*u*u*c2y+u*u*u*yy;
+       for(let t=1;t<=2;t++){const ut=Math.max(0,u-t*0.03);const utt=1-ut;
+         const tx=utt*utt*utt*sx+3*utt*utt*ut*c1x+3*utt*ut*ut*c2x+ut*ut*ut*xx;
+         const ty=utt*utt*utt*cy0+3*utt*utt*ut*c1y+3*utt*ut*ut*c2y+ut*ut*ut*yy;
+         gx.strokeStyle=`rgba(${col},${0.5-t*0.18})`;gx.lineWidth=2;gx.beginPath();gx.moveTo(px,py);gx.lineTo(tx,ty);gx.stroke();}
+       gx.fillStyle=`rgba(${col},.98)`;gx.beginPath();gx.arc(px,py,2.4,0,7);gx.fill();
      }
    }
  }
