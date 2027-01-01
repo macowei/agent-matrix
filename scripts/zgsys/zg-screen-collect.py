@@ -1,15 +1,36 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""zg-screen-collect.py — AI 大屏 collector（读 agent-bus bus.db + DSH cost-meter + EVO 打分）
-在 agent-bus 所在机器运行，写 <bus-dir>/dashboard/screen.json；screen.html 读它即可。
-用法: python3 zg-screen-collect.py [--bus-dir DIR] [--cost-ledger PATH] [--out PATH]
+"""zg-screen-collect.py — AI 大屏 v1 collector（读 agent-bus bus.db + DSH cost-meter + EVO 打分）
+在 NAS 上运行，写 <bus-dir>/dashboard/screen.json；本地 serve 读它即可。
+用法: python3 zg-screen-collect.py [--bus-dir /vol1/1000/NAS-DSH/agent-bus] [--cost-ledger PATH] [--out PATH]
 """
 import argparse, datetime, glob, json, os, sqlite3, time
 
+TARGET_TITLE = {"caishen": "每日进化巡检", "codex": "代码任务", "xiaoling": "小灵任务", "doubao": "豆包对话", "adk": "ADK 任务", "zongguan": "总管任务"}
+
+
+def task_title(params, target=""):
+    try:
+        p = json.loads(params or "{}")
+    except Exception:
+        p = {}
+    if not isinstance(p, dict):
+        return TARGET_TITLE.get(target, "任务请求")
+    q = p.get("question") or p.get("title") or p.get("prompt") or p.get("text") or p.get("task") or ""
+    if q:
+        q = str(q).replace("只回复四个字：", "").replace("只回复四个字:", "").strip()
+        return q[:18]
+    if p.get("path"):
+        return ("查看 " + str(p["path"]))[:18]
+    if p.get("cmd"):
+        return ("执行 " + str(p["cmd"]))[:18]
+    return TARGET_TITLE.get(target, "任务请求")
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--bus-dir", default=os.environ.get("ZG_BUS_DIR", "./agent-bus"))
-    ap.add_argument("--cost-ledger", default=os.environ.get("ZG_COST_LEDGER", os.path.expanduser("~/.dsh/storages/cost-meter/ledger.json")))
+    ap.add_argument("--bus-dir", default="/vol1/1000/NAS-DSH/agent-bus")
+    ap.add_argument("--cost-ledger", default="/vol1/1000/.dsh/storages/cost-meter/ledger.json")
     ap.add_argument("--out", default="")
     a = ap.parse_args()
     bus = a.bus_dir
@@ -36,11 +57,37 @@ def main():
             except Exception:
                 p = {"raw": str(p)[:80]}
             events.append({"id": r[0], "task_id": r[1], "ts": r[2], "type": r[3], "actor": r[4], "payload": p})
-        for r in con.execute("select task_id,initiator,target,type,status,created_at,finished_at from tasks order by created_at desc limit 12"):
-            tasks.append({"task_id": r[0], "initiator": r[1], "target": r[2], "type": r[3], "status": r[4], "created_at": r[5], "finished_at": r[6]})
+        for r in con.execute("select task_id,initiator,target,type,status,created_at,finished_at,params from tasks order by created_at desc limit 16"):
+            tasks.append({"task_id": r[0], "initiator": r[1] or "zongguan", "target": r[2], "type": r[3], "status": r[4],
+                          "created_at": r[5], "finished_at": r[6], "title": task_title(r[7], r[2] or "")})
         con.close()
     except Exception as e:
         data["bus_error"] = str(e)
+    # live detection: online=green(活跃心跳) / working=yellow(有任务在跑) / offline=red(心跳过期)
+    try:
+        active_targets = set()
+        con2 = sqlite3.connect("file:%s?mode=ro" % os.path.join(bus, "data", "bus.db"), uri=True)
+        for r in con2.execute("select distinct target from tasks where status in ('RUNNING','CLAIMED','IN_PROGRESS')"):
+            if r[0]:
+                active_targets.add(r[0])
+        con2.close()
+    except Exception:
+        active_targets = set()
+    nowts = time.time()
+    for ag in agents:
+        try:
+            age = nowts - float(ag.get("last_seen") or 0)
+        except Exception:
+            age = 1e9
+        ag["age"] = int(age)
+        if ag["id"] == "zongguan":
+            ag["live"] = "working" if ag["id"] in active_targets else "online"
+        elif age > 300:
+            ag["live"] = "offline"
+        elif ag["id"] in active_targets:
+            ag["live"] = "working"
+        else:
+            ag["live"] = "online"
     data["agents"] = agents
     data["task_counts"] = task_counts
     data["events"] = events
@@ -63,6 +110,7 @@ def main():
         data["cost_error"] = str(e)
     data["cost_days"] = days
     data["cost_totals_30d"] = cost_tot
+    data["agent_tokens"] = {"xiaoling": [{"date": d["date"], "calls": d["calls"], "input": d["input"], "output": d["output"], "cacheRead": d["cacheRead"]} for d in days]}
 
     # --- EVO ---
     evo = {"date": "", "total": 0, "categories": {}, "conclusions": {}, "top": []}
@@ -73,7 +121,12 @@ def main():
             evo = {"date": j.get("date", ""), "total": j.get("total", 0), "categories": j.get("categories", {}), "conclusions": j.get("conclusions", {})}
             tops = [x for x in j.get("items", []) if x.get("conclusion") in ("适合当前用", "升级有用", "薅羊毛")]
             tops.sort(key=lambda x: (-int(x.get("relevance", 0)), {"适合当前用": 0, "升级有用": 1, "薅羊毛": 2}.get(x.get("conclusion"), 3)))
-            evo["top"] = [{"t": (x.get("title") or "")[:80], "c": x.get("category"), "r": x.get("relevance"), "k": x.get("conclusion"), "n": (x.get("note") or "")[:70], "s": x.get("source")} for x in tops[:15]]
+            evo["top"] = [{"id": x.get("id", ""), "t": (x.get("title") or "")[:90], "c": x.get("category"), "r": x.get("relevance"), "k": x.get("conclusion"), "n": (x.get("note") or "")[:96], "s": x.get("source"), "u": x.get("url", "")} for x in tops[:15]]
+            src_cnt = {}
+            for x in j.get("items", []):
+                k = x.get("source") or "?"
+                src_cnt[k] = src_cnt.get(k, 0) + 1
+            evo["sources"] = src_cnt
     except Exception as e:
         evo["error"] = str(e)
     data["evo"] = evo
