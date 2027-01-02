@@ -71,19 +71,19 @@ def keywords(claim):
     return kws
 
 
-def similar(a, b):
+def similar(a, b, thr=SIM_THRESHOLD):
     na, nb = norm_text(a), norm_text(b)
     if na == nb:
         return 1.0
     ratio = difflib.SequenceMatcher(None, na, nb).ratio()
-    if ratio >= SIM_THRESHOLD:
+    if ratio >= thr:
         return ratio
     # 同义改写兜底：关键词包含度（一条的绝大多数词被另一条覆盖）
     ka, kb = keywords(a), keywords(b)
     if min(len(ka), len(kb)) >= CONTAIN_MIN_CLAIM_KW:
         inter = ka & kb
         if len(inter) / float(min(len(ka), len(kb))) >= CONTAIN_RATIO:
-            return SIM_THRESHOLD
+            return thr
     return ratio
 
 
@@ -121,62 +121,60 @@ def analyze(question, answers, sim_threshold=SIM_THRESHOLD, share_kw_min=SHARE_K
         for j in range(i + 1, len(claims)):
             if claims[i].node == claims[j].node:
                 continue  # 同节点内部不合并（不同节点才算「一致」）
-            if similar(claims[i].text, claims[j].text) >= sim_threshold:
+            if similar(claims[i].text, claims[j].text, sim_threshold) >= sim_threshold:
                 union(i, j)
 
     clusters = {}
     for i, c in enumerate(claims):
         clusters.setdefault(find(i), []).append(c)
 
-    consensus, unique = [], []
+    # cluster 结构化（以 cluster 为单位，避免同一话题被 xiaoling/laoma 各报一次）
+    cluster_items = []
     for cl in clusters.values():
         nodes = sorted(set(c.node for c in cl))
-        item = {"nodes": nodes, "texts": [{"node": c.node, "text": c.text} for c in cl]}
-        if len(nodes) >= 2:
-            item["n_nodes"] = len(nodes)
-            consensus.append(item)
-        else:
-            unique.append(item)
+        rep = cl[0]
+        cluster_items.append({
+            "nodes": nodes, "claims": cl, "rep_text": rep.text, "rep_kw": rep.kw,
+            "is_consensus": len(nodes) >= 2,
+        })
 
-    # 2) 分歧：不同节点、不同 cluster 的 claim，但关键词重叠 ≥ share_kw_min（在说同一件事、说法对不上）
+    consensus = [c for c in cluster_items if c["is_consensus"]]
+    unique = [c for c in cluster_items if not c["is_consensus"]]
+
+    # 2) 分歧：cluster 级别——不同 cluster 在说同一件事（关键词重叠）但说法对不上
     disputes = []
-    for i, ci in enumerate(claims):
-        for j, cj in enumerate(claims):
-            if i >= j or ci.node == cj.node:
+    for i in range(len(cluster_items)):
+        for j in range(i + 1, len(cluster_items)):
+            a, b = cluster_items[i], cluster_items[j]
+            kwa, kwb = a["rep_kw"], b["rep_kw"]
+            if not kwa or not kwb:
                 continue
-            if find(i) == find(j):
-                continue  # 已算一致
-            kwi, kwj = ci.kw, cj.kw
-            if not kwi or not kwj:
-                continue
-            inter = kwi & kwj
+            inter = kwa & kwb
             if len(inter) >= share_kw_min:
-                jac = len(inter) / float(len(kwi | kwj))
+                jac = len(inter) / float(len(kwa | kwb))
                 if jac >= 0.08:
                     disputes.append({
-                        "a": {"node": ci.node, "text": ci.text},
-                        "b": {"node": cj.node, "text": cj.text},
+                        "a": {"node": a["nodes"][0], "text": a["rep_text"]},
+                        "b": {"node": b["nodes"][0], "text": b["rep_text"]},
                         "shared_keywords": sorted(inter)[:8],
                         "jaccard": round(jac, 3),
                     })
 
-    # 去重分歧（按 a/b 文本对）
-    seen_d = set()
-    dd = []
-    for d in disputes:
-        key = (d["a"]["node"], d["a"]["text"], d["b"]["node"], d["b"]["text"])
-        if key in seen_d:
-            continue
-        seen_d.add(key)
-        dd.append(d)
+    # agreement = 共识 cluster 数 / 全部不同 cluster 数（分歧是「对」，不进分母）
+    total_clusters = len(cluster_items)
+    agreement = (len(consensus) / float(total_clusters)) if total_clusters else 1.0
+    dd = disputes
 
-    total = len(consensus) + len(dd) + len(unique)
-    agreement = (len(consensus) / float(total)) if total else 1.0
+    # 输出用结构（与 to_markdown 对齐）
+    consensus_out = [{"nodes": c["nodes"], "n_nodes": len(c["nodes"]),
+                      "texts": [{"node": x.node, "text": x.text} for x in c["claims"]]} for c in consensus]
+    unique_out = [{"nodes": c["nodes"],
+                   "texts": [{"node": x.node, "text": x.text} for x in c["claims"]]} for c in unique]
 
     recs = []
     if dd:
         recs.append("有 %d 处分歧点：建议复核这些点（交总管/更强模型/人工），别直接采信任何一方" % len(dd))
-    if agreement < 0.6 and total:
+    if agreement < 0.6 and total_clusters:
         recs.append("一致度偏低（%.2f < 0.6）：多节点结论不集中，建议整体复核" % agreement)
     if not recs:
         recs.append("各节点说法一致，无分歧点（注意：一致 ≠ 对，重大结论仍需外部锚验一次）")
@@ -186,11 +184,11 @@ def analyze(question, answers, sim_threshold=SIM_THRESHOLD, share_kw_min=SHARE_K
         "nodes": [str(a.get("node") or "?") for a in answers],
         "n_claims": len(claims),
         "agreement": round(agreement, 3),
-        "consensus": consensus,
+        "consensus": consensus_out,
         "disputes": dd,
-        "unique": unique,
+        "unique": unique_out,
         "recommendations": recs,
-        "summary": {"consensus": len(consensus), "disputes": len(dd), "unique": len(unique)},
+        "summary": {"consensus": len(consensus_out), "disputes": len(dd), "unique": len(unique_out)},
     }
 
 

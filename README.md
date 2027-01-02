@@ -32,6 +32,7 @@ scripts/zgsys/
   zg-memory-fuse.py       # 记忆融合初版：收集候选 → brain/_staging + CHANGELOG + 快照
   zg-screen-collect.py    # AI 大屏 collector：bus.db + 成本台账 + EVO → dashboard/screen.json
   zg-divergence-radar.py  # 多节点对比·分歧雷达：共识/分歧/独有/一致度（纯标准库，可离线）
+  zg-heartbeat.py         # 调度者(总管)心跳：定期 POST /v1/agents/heartbeat，保持 bus last_seen 新鲜
   screen.html             # AI 大屏总览页 v1（粒子网络背景 + KPI + 30 天曲线 + 事件流，自适应分辨率）
   zg-gh-issues.py         # 每日巡检：读 GitHub issues/评论 → gh-feedback.json（供 EVO）
   zg-gh-sync.py           # 每日巡检：本地脱敏副本 ↔ GitHub 仓库 diff，有变化自动 commit/push
