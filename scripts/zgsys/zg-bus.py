@@ -6,19 +6,19 @@
   python zg-bus.py dispatch <target> <capability> "<prompt>" [--wait 300] [--params key=val,...]
   python zg-bus.py task <task_id> [--wait 300]
   python zg-bus.py tasks [--target codex] [--status PENDING]
-环境: ZG_BUS_URL 默认 http://10.15.190.68:8780（NAS 上给 CLAUDE 的 socat → bus 127.0.0.1:8787）
-      ZG_BUS_TOKEN 默认读 C:\\agent-workspace\\config\\agent-bus-token.txt
+环境: ZG_BUS_URL 指向你的 bus 入口（如 NAS 上的 socat 转发）；不设则默认本机 127.0.0.1:8787
+      ZG_BUS_TOKEN 默认读 ~/.config/agent-bus-token.txt（或用环境变量 ZG_BUS_TOKEN）
 """
 import argparse, json, os, sys, time, urllib.error, urllib.request, uuid
 
-BASE = os.environ.get("ZG_BUS_URL", "http://10.15.190.68:8780").rstrip("/")
+BASE = os.environ.get("ZG_BUS_URL", "http://127.0.0.1:8787").rstrip("/")
 
 
 def token():
     t = os.environ.get("ZG_BUS_TOKEN")
     if t:
         return t.strip()
-    p = r"C:\agent-workspace\config\agent-bus-token.txt"
+    p = os.path.expanduser("~/.config/agent-bus-token.txt")
     with open(p, encoding="utf-8") as f:
         return f.read().strip()
 
