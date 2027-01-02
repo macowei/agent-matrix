@@ -2,8 +2,10 @@
 
 > 一个人 + 一群 AI Agent 的协作总系统：一个 **总管** 负责拆解、派活、跟踪、验收；一群专职 Agent 负责执行；底下用消息通道、任务台账、记忆库、进化巡检把它们串成一套自运行的体系。
 
-> **状态：v0.1 雏形（WIP）**。本仓库先开源「制度 + 第一批通用脚本」；通信矩阵、记忆融合、进化巡检、工作台/大屏在逐步建设中。
+> **状态：v0.2（持续建设中）**。v0.2 新增「多节点对比·分歧雷达」（`zg-divergence-radar.py`）与调度者心跳（`zg-heartbeat.py`）；通信矩阵、记忆融合、进化巡检、工作台/大屏持续完善中。
 > **边界声明**：本仓库**只包含 Agent 矩阵系统本身的通用设计、制度模板与原创脚本**；不包含任何私人配置、密钥、账号、内网地址、真实台账，也不包含任何第三方私有/产品代码（含 PE 产品等）。
+
+> **v0.2 亮点 · 多节点对比·分歧雷达**：同一问题让 2–3 个 Agent/模型各自作答 → 自动切出「**共识 / 分歧 / 单节点独有**」并算一致度，用来给复核闸门报警。**只报一致/不一致，不判断谁对**；纯 Python 标准库、可离线运行（`python3 scripts/zgsys/zg-divergence-radar.py --selftest`；详见 `docs/divergence-radar.md`）。
 
 ## 这是什么
 
@@ -33,6 +35,8 @@ scripts/zgsys/
   zg-screen-collect.py    # AI 大屏 collector：bus.db + 成本台账 + EVO → dashboard/screen.json
   zg-divergence-radar.py  # 多节点对比·分歧雷达：共识/分歧/独有/一致度（纯标准库，可离线）
   zg-heartbeat.py         # 调度者(总管)心跳：定期 POST /v1/agents/heartbeat，保持 bus last_seen 新鲜
+  zg-bus.py               # Agent Bus 客户端：派活 / 查任务 / 看 agent 状态（HTTP + token）
+  zg-bus-hawkes.py        # 调度 Hawkes 自激分析：events → CV / 分支比 n / 特征时间 / 回测（纯标准库）
   screen.html             # AI 大屏总览页 v1（粒子网络背景 + KPI + 30 天曲线 + 事件流，自适应分辨率）
   zg-gh-issues.py         # 每日巡检：读 GitHub issues/评论 → gh-feedback.json（供 EVO）
   zg-gh-sync.py           # 每日巡检：本地脱敏副本 ↔ GitHub 仓库 diff，有变化自动 commit/push
@@ -87,6 +91,7 @@ python3 scripts/zgsys/zg-divergence-radar.py --selftest
 - [ ] 任务看板结构化（JSON 侧车）
 - [x] 大屏 v1（collector + 总览页：粒子网络/KPI/30 天成本曲线/事件流）
 - [x] 多节点对比·分歧雷达（`zg-divergence-radar.py`：共识/分歧/独有/一致度）
+- [x] 调度 Hawkes 自激分析（`zg-bus-hawkes.py`：CV / 分支比 / 特征时间 / 回测）
 - [ ] 工作台（可操作）+ 大屏模块页 v2
 - [ ] 「等你做」清单 + 每日计划 + 提醒
 - [ ] 更多 Agent 适配与插件示例
