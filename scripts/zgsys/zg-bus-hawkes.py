@@ -147,9 +147,26 @@ def target_stats(c):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", default="bus.db")
+    ap.add_argument("--dispatch-log", default="", help="可选：ZG DSH 派单日志 jsonl（小灵派单），合并进事件流")
     ap.add_argument("--json", default="")
     a = ap.parse_args()
     c, ts = load_times(a.db)
+    if a.dispatch_log:
+        try:
+            extra = []
+            for ln in open(a.dispatch_log, encoding="utf-8"):
+                ln = ln.strip()
+                if not ln:
+                    continue
+                try:
+                    r = json.loads(ln)
+                    if r.get("ok", True) and r.get("ts"):
+                        extra.append(int(r["ts"]))
+                except Exception:
+                    pass
+            ts = sorted(set(ts) | set(extra))
+        except Exception as e:
+            sys.stderr.write("dispatch-log read err: %s\n" % e)
     out = {"stats": stats(ts)}
     h = fit_hawkes(ts)
     if h:
